@@ -8,6 +8,7 @@ Izlazni kod 0 = nema promjene ili uspješan zapis, 1 = greška.
 """
 
 import csv
+import ssl
 import sys
 import urllib.request
 from datetime import date, datetime, timezone
@@ -18,6 +19,7 @@ import parsiranje
 IZVOR = "https://vrtici.zagreb.hr/slobodna-mjesta/187"
 KORIJEN = Path(__file__).resolve().parent.parent
 SNAPSHOTI = KORIJEN / "data" / "slobodna-mjesta"
+MEDJUCERTIFIKAT = Path(__file__).resolve().parent / "geotrust-g5-tls-2022-ca1.pem"
 ZAGLAVLJE = ["datum_stanja"] + parsiranje.STUPCI
 
 GRADSKI = "Gradski DV"
@@ -26,8 +28,13 @@ DADILJE = "Obrt dadilja"
 
 
 def dohvati(url=IZVOR):
+    kontekst = ssl.create_default_context()
+    # shortcut: od obnove certifikata (23. 11. 2026.) poslužitelj Grada ne šalje
+    # međucertifikat, pa ga Python ne može provjeriti (preglednici ga sami dohvate).
+    # Ukloni kad `openssl s_client -connect vrtici.zagreb.hr:443` pokaže cijeli lanac.
+    kontekst.load_verify_locations(MEDJUCERTIFIKAT)
     zahtjev = urllib.request.Request(url, headers={"User-Agent": "vrtici-zagreb/1.0"})
-    with urllib.request.urlopen(zahtjev, timeout=60) as odgovor:
+    with urllib.request.urlopen(zahtjev, timeout=60, context=kontekst) as odgovor:
         return odgovor.read().decode("utf-8", errors="replace")
 
 
