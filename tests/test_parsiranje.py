@@ -21,7 +21,17 @@ class TestDatum(unittest.TestCase):
         dokument = "<p>Na dan 1. prosinca slobodno je 10 upisnih mjesta.</p>"
         self.assertEqual(parsiranje.parse_datum(dokument, date(2027, 1, 5)), date(2026, 12, 1))
 
-    def test_datum_nikad_nije_u_buducnosti(self):
+    def test_stanje_objavljeno_dan_ranije(self):
+        # 30. 11. 2026. stranica je već pisala "1. prosinca"; stari kod je to
+        # pretvorio u 2025-12-01 i stranica je ostala na studenom
+        dokument = "<p>Na dan 1. prosinca slobodno je 10 upisnih mjesta.</p>"
+        self.assertEqual(parsiranje.parse_datum(dokument, date(2026, 11, 30)), date(2026, 12, 1))
+
+    def test_sijecanj_objavljen_u_prosincu(self):
+        dokument = "<p>Na dan 1. siječnja slobodno je 10 upisnih mjesta.</p>"
+        self.assertEqual(parsiranje.parse_datum(dokument, date(2026, 12, 30)), date(2027, 1, 1))
+
+    def test_preskoceni_mjesec_nije_godinu_dana_unaprijed(self):
         # Grad preskoči mjesec, stranica ostane nepromijenjena: prosinačko stanje
         # viđeno u veljači je i dalje prošlogodišnji prosinac, ne budući.
         dokument = "<p>Na dan 1. prosinca slobodno je 10 upisnih mjesta.</p>"

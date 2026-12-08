@@ -6,7 +6,7 @@ Zato se testiraju nad zamrznutim fixtureom, bez mocka.
 
 import html as _html
 import re
-from datetime import date
+from datetime import date, timedelta
 
 MJESECI = {
     "siječnja": 1,
@@ -50,18 +50,20 @@ def tekst(dokument):
 def parse_datum(dokument, danas):
     """'Na dan 1. rujna' → date(2026, 9, 1).
 
-    Stranica ne navodi godinu, pa se uzima najskoriji (dan, mjesec) koji nije u
-    budućnosti. Time nepromijenjena stranica uvijek daje isti datum kao prošli
-    put — i onda kad Grad preskoči mjesec — pa kolektor takvo stanje prepozna
-    kao "nema promjene" umjesto da izmisli datum godinu dana unaprijed.
+    Stranica ne navodi godinu, pa se uzima najskoriji (dan, mjesec) koji nije
+    više od 31 dan u budućnosti. Grad stanje za prvi u mjesecu objavi i koji dan
+    ranije (30. 11. 2026. već je pisalo "1. prosinca"), pa strogo "nikad u
+    budućnosti" takvu snimku baci godinu unatrag. A nepromijenjena stranica i
+    dalje daje isti datum kao prošli put — i onda kad Grad preskoči mjesec — pa
+    kolektor takvo stanje prepozna kao "nema promjene".
     """
     uzorak = r"Na dan (\d{1,2})\.\s*(" + "|".join(MJESECI) + r")"
     m = re.search(uzorak, tekst(dokument))
     if not m:
         raise ValueError("datum stanja nije pronađen na stranici")
     dan, mjesec = int(m.group(1)), MJESECI[m.group(2)]
-    kandidat = date(danas.year, mjesec, dan)
-    return kandidat if kandidat <= danas else date(danas.year - 1, mjesec, dan)
+    kandidati = [date(g, mjesec, dan) for g in (danas.year - 1, danas.year, danas.year + 1)]
+    return max(d for d in kandidati if d <= danas + timedelta(days=31))
 
 
 def parse_zbrojeve(dokument):
